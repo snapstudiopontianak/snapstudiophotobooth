@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Snap Photobooth</string>
+    <string name="title_activity_main">Snap Photobooth</string>
+    <string name="package_name">id.snapstudio.photobooth</string>
+    <string name="custom_url_scheme">id.snapstudio.photobooth</string>
+</resources>

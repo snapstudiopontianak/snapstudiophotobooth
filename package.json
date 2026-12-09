@@ -1,0 +1,4 @@
+{"name":"snap-photobooth","version":"1.0.0","private":true,
+"scripts":{"sync":"node -e \"require('fs').copyFileSync('node_modules/qrcode-generator/qrcode.js','www/qrcode.js')\" && cap sync android"},
+"dependencies":{"@capacitor/android":"^7.0.0","@capacitor/core":"^7.0.0","qrcode-generator":"1.4.4"},
+"devDependencies":{"@capacitor/cli":"^7.0.0"}}

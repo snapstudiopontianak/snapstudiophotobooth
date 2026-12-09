@@ -1,0 +1,220 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Snap Photobooth</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:linear-gradient(135deg,#1e1b4b,#4c1d95 50%,#be185d);color:#fff;font-family:system-ui,sans-serif;overflow:hidden;user-select:none}
+body:before,body:after{content:"";position:fixed;width:55vmax;height:55vmax;border-radius:50%;filter:blur(90px);opacity:.45}
+body:before{background:#22d3ee;top:-25vmax;left:-20vmax}body:after{background:#f472b6;bottom:-30vmax;right:-20vmax}
+.scr{display:none;position:absolute;inset:0;padding:max(16px,env(safe-area-inset-top)) 20px 20px;overflow:auto;z-index:1;flex-direction:column;gap:14px}
+.scr.on{display:flex}
+.glass{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.3);backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%);border-radius:26px;box-shadow:0 8px 32px rgba(0,0,0,.3);padding:16px}
+.btn{background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:18px;padding:14px 22px;font-size:18px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.btn:active{transform:scale(.97);background:rgba(255,255,255,.32)}
+.btn.sm{padding:9px 14px;font-size:15px}
+.btn.big{font-size:34px;padding:28px 56px;border-radius:30px;background:linear-gradient(135deg,rgba(34,211,238,.55),rgba(244,114,182,.55))}
+input,select{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:14px;padding:12px;font-size:16px;min-width:0}
+option{color:#000}::placeholder{color:#ffffffaa}
+h1{font-size:28px;margin:0}h2{font-size:20px;margin:0 0 8px}small{opacity:.75}label{display:flex;flex-direction:column;gap:6px;font-size:14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row input{flex:1}
+.col{display:flex;flex-direction:column;gap:12px;align-items:stretch}
+.split{display:flex;gap:16px;flex:1;min-height:0}.split>*{flex:1;min-width:0;min-height:0}
+.center{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;text-align:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.card{display:flex;flex-direction:column;gap:6px;cursor:pointer}
+.card canvas{width:auto;max-width:100%;max-height:36vh;margin:auto;border-radius:12px}
+.hist{overflow:auto}.hist .row{margin-bottom:8px;padding:10px}.hist img{width:54px;height:54px;object-fit:cover;border-radius:12px;background:#0004}
+.vw{position:relative;flex:1;min-height:0}
+#v{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:26px;background:#000}#v.m{transform:scaleX(-1)}
+#cd{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:35vmin;font-weight:800;text-shadow:0 0 40px #000a;pointer-events:none}
+#cn{position:absolute;top:14px;left:14px;padding:8px 18px;font-size:20px}.cx{position:absolute;top:14px;right:14px}
+#th{height:64px;flex:none}#th img{height:60px;border-radius:10px}
+#fl{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .4s;z-index:9}
+.pv img{max-width:100%;max-height:100%;object-fit:contain;border-radius:14px}
+#qri{width:min(60%,260px);align-self:center;border-radius:14px;background:#fff}
+#ec{max-width:100%;max-height:70vh;width:auto;height:auto;touch-action:none;border-radius:12px;background:#fff}
+.ctl{overflow:auto}
+#md{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.45);z-index:8}#md.on{display:flex}
+#md .glass{width:min(90%,460px)}#pw{display:none}
+@media(orientation:portrait){.split{flex-direction:column}.btn.big{font-size:28px;padding:24px 40px}}
+@media print{body>*:not(#pw){display:none!important}#pw{display:block}#pw img{width:100%;page-break-after:always}}
+</style></head><body>
+
+<section class="scr" id="s-ev"><h1>📸 Snap Photobooth</h1>
+<div class="glass"><h2>Buat Event Baru</h2><div class="row"><input id="evn" placeholder="Nama event"><button class="btn" onclick="addEv()">Buat</button></div></div>
+<h2>Pilih Event</h2><div class="grid" id="evl"></div>
+<div class="row"><button class="btn sm" onclick="openSet()">⚙ Pengaturan</button></div></section>
+
+<section class="scr" id="s-home"><div class="row"><h1 id="hn" style="flex:1;margin:0"></h1><small id="st"></small>
+<button class="btn sm" onclick="renderEv();go('ev')">Ganti Event</button><button class="btn sm" onclick="pick=0;openTpl()">Template</button><button class="btn sm" onclick="openSet()">⚙</button></div>
+<div class="split"><div class="glass center"><button class="btn big" onclick="start()">▶ START</button></div>
+<div class="glass hist"><h2>Histori Sesi</h2><div id="hl"></div></div></div></section>
+
+<section class="scr" id="s-tpl"><div class="row"><h1 id="tt" style="flex:1;margin:0">Template</h1><button class="btn sm" onclick="edit()">＋ Template</button><button class="btn sm" onclick="home()">Kembali</button></div><div class="grid" id="tg"></div></section>
+
+<section class="scr" id="s-cap" style="padding:10px"><div class="vw"><video id="v" playsinline muted></video><div id="cd"></div><div id="cn" class="glass"></div><button class="btn sm cx" onclick="abort=1">Batal</button></div><div class="row" id="th"></div></section>
+
+<section class="scr" id="s-end"><div class="split"><div class="glass center pv"><img id="er"></div>
+<div class="glass col"><img id="qri"><div id="qm" style="text-align:center"></div>
+<div class="row" style="justify-content:center"><button class="btn sm" onclick="chg(-1)">−</button><input id="nci" type="number" min="1" max="10" value="1" style="width:70px;flex:none;text-align:center"><button class="btn sm" onclick="chg(1)">＋</button></div>
+<button class="btn big" onclick="doPrint()">🖨 Print</button><div id="et" style="text-align:center"></div><button class="btn sm" onclick="home()">Selesai</button></div></div></section>
+
+<section class="scr" id="s-ted"><div class="split"><div class="glass center"><canvas id="ec"></canvas></div>
+<div class="glass col ctl"><input id="en" placeholder="Nama template">
+<select id="esz" onchange="szc()"><option value="1200x1800">4R Portrait 1200×1800</option><option value="1800x1200">4R Landscape 1800×1200</option><option value="600x1800">Strip 600×1800</option><option value="1200x1200">Kotak 1200×1200</option></select>
+<label>Jumlah foto<select id="enn" onchange="auto(ed,+this.value);sel=0;draw()"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+<label>Warna latar<input type="color" id="ebg" onchange="ed.bg=this.value;draw()"></label>
+<label>Gambar latar<input type="file" accept="image/*" onchange="ld(this,'bg')"></label>
+<label>Frame PNG transparan (overlay)<input type="file" accept="image/png" onchange="ld(this,'frame')"></label>
+<button class="btn sm" onclick="ed.frame=null;draw()">Hapus frame</button>
+<div class="row"><button class="btn sm" onclick="rs(.9)">Kotak −</button><button class="btn sm" onclick="rs(1.1)">Kotak ＋</button></div>
+<small>Tap lalu geser kotak foto di preview untuk memindah.</small>
+<div class="row"><button class="btn" onclick="saveT()">Simpan</button><button class="btn sm" onclick="openTpl()">Batal</button></div></div></div></section>
+
+<section class="scr" id="s-set"><div class="row"><h1 style="flex:1;margin:0">Pengaturan</h1><button class="btn sm" onclick="back()">Kembali</button></div>
+<div class="glass col"><label>Kamera (webcam / USB / HDMI capture dari mirrorless)<select id="cam" onchange="sv('cam',this.value)"></select></label>
+<label><span><input type="checkbox" id="mir" onchange="sv('mirror',this.checked)"> Mirror preview &amp; hasil</span></label>
+<label>Hitung mundur (detik)<input id="scd" type="number" min="1" max="10" onchange="sv('cd',+this.value)"></label>
+<label>Lama layar akhir (detik)<input id="sen" type="number" min="5" max="120" onchange="sv('end',+this.value)"></label></div>
+<div class="glass col"><h2>Google Drive</h2><input id="cid" placeholder="OAuth Client ID (tipe TV &amp; Limited Input)" onchange="sv('cid',this.value.trim())"><input id="sec" placeholder="Client Secret" onchange="sv('sec',this.value.trim())">
+<button class="btn" onclick="connect()">Hubungkan Google Drive</button><div id="gc"></div></div></section>
+
+<div id="md"><div class="glass col"><h2>Nama sesi / tamu</h2><input id="sn" placeholder="Contoh: Budi &amp; Ani"><div class="row"><button class="btn" onclick="nameOk()">Lanjut</button><button class="btn sm" onclick="$('#md').classList.remove('on')">Batal</button></div></div></div>
+<div id="fl"></div><div id="pw"></div>
+
+<script src="qrcode.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const DB=new Promise(r=>{const q=indexedDB.open('pb',1);q.onupgradeneeded=()=>q.result.createObjectStore('k');q.onsuccess=()=>r(q.result)});
+const get=k=>DB.then(d=>new Promise(r=>{const q=d.transaction('k').objectStore('k').get(k);q.onsuccess=()=>r(q.result)}));
+const put=(k,v)=>DB.then(d=>new Promise((r,j)=>{const t=d.transaction('k','readwrite');t.objectStore('k').put(v,k);t.oncomplete=r;t.onerror=j}));
+const DEF={cd:5,end:15,mirror:true,cam:'',cid:'',sec:'',rt:''};
+let S={events:[],tpls:[],sessions:[],pend:[],ev:null,set:{...DEF}};
+const save=()=>put('state',S);
+const sv=(k,v)=>{S.set[k]=v;save()};
+const mkT=(id,name,w,h,slots)=>({id,name,w,h,bg:'#ffffff',frame:null,slots});
+const defTpl=()=>[mkT('d1','Klasik 1 Foto',1200,1800,[[60,60,1080,1500]]),mkT('d2','Duo',1200,1800,[[60,60,1080,780],[60,900,1080,780]]),
+ mkT('d4','Grid 4',1200,1800,[[60,60,520,760],[620,60,520,760],[60,860,520,760],[620,860,520,760]]),mkT('d3','Strip 3',600,1800,[[40,40,520,520],[40,590,520,520],[40,1140,520,520]])];
+const go=id=>$$('.scr').forEach(e=>e.classList.toggle('on',e.id==='s-'+id));
+const b64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(',')[1]);f.readAsDataURL(b)});
+const toBlob=c=>new Promise(r=>c.toBlob(r,'image/jpeg',.92));
+const li=u=>new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=u});
+const mkqr=u=>{const q=qrcode(0,'M');q.addData(u);q.make();return q.createDataURL(8,4)};
+let abort=0,cur=null,pick=0,pname='',left=0,endT,qw,busy=0,stream,AT={t:'',e:0};
+
+/* ---------- komposisi template ---------- */
+function cover(x,im,a,b,w,h){const iw=im.videoWidth||im.width,ih=im.videoHeight||im.height,s=Math.max(w/iw,h/ih),sw=w/s,sh=h/s;x.drawImage(im,(iw-sw)/2,(ih-sh)/2,sw,sh,a,b,w,h)}
+async function compose(t,imgs){const c=document.createElement('canvas');c.width=t.w;c.height=t.h;const x=c.getContext('2d');
+ if((t.bg||'').startsWith('data:'))x.drawImage(await li(t.bg),0,0,t.w,t.h);else{x.fillStyle=t.bg||'#fff';x.fillRect(0,0,t.w,t.h)}
+ t.slots.forEach((s,i)=>{if(imgs[i])cover(x,imgs[i],...s);else{x.fillStyle='#c9c9d6';x.fillRect(...s)}});
+ if(t.frame)x.drawImage(await li(t.frame),0,0,t.w,t.h);return c}
+
+/* ---------- event & menu awal ---------- */
+function renderEv(){const g=$('#evl');g.innerHTML='';S.events.forEach(e=>{const d=document.createElement('div');d.className='glass card';
+ d.innerHTML=`<b>${esc(e.name)}</b><small>${S.sessions.filter(s=>s.eid===e.id&&s.done).length} sesi</small>`;d.onclick=()=>{S.ev=e.id;save();home()};g.append(d)})}
+function addEv(){const n=$('#evn').value.trim();if(!n)return;const e={id:'e'+Date.now(),name:n};S.events.push(e);S.ev=e.id;$('#evn').value='';save();home()}
+function stat(m){$('#st').textContent=!S.set.rt?'☁ Drive belum terhubung':m||(S.pend.length?`☁ ${S.pend.length} antrian upload`:'☁ Drive OK')}
+function renderHome(){const e=S.events.find(x=>x.id===S.ev);$('#hn').textContent=e.name;const l=$('#hl');l.innerHTML='';
+ S.sessions.filter(s=>s.eid===S.ev&&s.done).reverse().forEach(s=>{const d=document.createElement('div');d.className='glass row';
+  d.innerHTML=`<img><div style="flex:1"><b>${esc(s.name)}</b><br><small>${new Date(s.ts).toLocaleString('id-ID')}</small></div><button class="btn sm">QR / Print</button>`;
+  get('img:'+s.id).then(b=>b&&(d.firstChild.src=URL.createObjectURL(b)));d.querySelector('button').onclick=()=>showEnd(s);l.append(d)})}
+function home(){clearInterval(endT);clearInterval(qw);camOff();renderHome();stat();go('home')}
+function back(){S.ev?home():(renderEv(),go('ev'))}
+function start(){$('#sn').value='';$('#md').classList.add('on');setTimeout(()=>$('#sn').focus(),100)}
+function nameOk(){const n=$('#sn').value.trim();if(!n)return;pname=n;pick=1;$('#md').classList.remove('on');openTpl()}
+
+/* ---------- pilih template & editor ---------- */
+async function renderTpl(){const g=$('#tg');g.innerHTML='';for(const t of S.tpls){const d=document.createElement('div');d.className='glass card';d.append(await compose(t,[]));
+ d.insertAdjacentHTML('beforeend',`<b>${esc(t.name)}</b><small>${t.slots.length} foto</small><span class="row"><button class="btn sm" data-a="e">✎ Edit</button><button class="btn sm" data-a="x">✕</button></span>`);
+ d.onclick=e=>{const a=e.target.dataset.a;if(a==='e')return edit(t);if(a==='x'){if(confirm('Hapus template ini?')){S.tpls=S.tpls.filter(z=>z!==t);save();renderTpl()}return}if(pick)run(t)};g.append(d)}}
+function openTpl(){$('#tt').textContent=pick?'Pilih Template':'Template';renderTpl();go('tpl')}
+let ed,sel=0,drag=null;const cv=$('#ec');
+function auto(t,n){const m=50,c=Math.max(1,Math.min(n,Math.round(Math.sqrt(n*t.w/t.h)))),r=Math.ceil(n/c),w=(t.w-m*(c+1))/c,h=(t.h*.88-m*(r+1))/r;
+ t.slots=[...Array(n)].map((_,i)=>[Math.round(m+(i%c)*(w+m)),Math.round(m+Math.floor(i/c)*(h+m)),Math.round(w),Math.round(h)])}
+function edit(t){ed=t?JSON.parse(JSON.stringify(t)):{id:'t'+Date.now(),name:'Template baru',w:1200,h:1800,bg:'#ffffff',frame:null,slots:[]};if(!ed.slots.length)auto(ed,4);sel=0;
+ $('#en').value=ed.name;$('#esz').value=ed.w+'x'+ed.h;$('#enn').value=ed.slots.length;$('#ebg').value=/^#/.test(ed.bg)?ed.bg:'#ffffff';go('ted');draw()}
+function szc(){const[w,h]=$('#esz').value.split('x');ed.w=+w;ed.h=+h;auto(ed,+$('#enn').value);sel=0;draw()}
+async function draw(){const c=await compose(ed,[]),x=c.getContext('2d');x.font='bold 120px sans-serif';
+ ed.slots.forEach((s,i)=>{x.strokeStyle=x.fillStyle=i===sel?'#0891b2':'#db2777';x.lineWidth=10;x.strokeRect(...s);x.fillText(i+1,s[0]+24,s[1]+130)});
+ cv.width=c.width;cv.height=c.height;cv.getContext('2d').drawImage(c,0,0)}
+const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*ed.w/r.width,(e.clientY-r.top)*ed.h/r.height]};
+cv.onpointerdown=e=>{const[x,y]=pt(e);const i=[...ed.slots.keys()].reverse().find(i=>{const s=ed.slots[i];return x>=s[0]&&x<=s[0]+s[2]&&y>=s[1]&&y<=s[1]+s[3]});
+ if(i!=null){sel=i;drag=[x-ed.slots[i][0],y-ed.slots[i][1]];cv.setPointerCapture(e.pointerId);draw()}};
+cv.onpointermove=e=>{if(!drag)return;const[x,y]=pt(e),s=ed.slots[sel];s[0]=Math.round(x-drag[0]);s[1]=Math.round(y-drag[1]);draw()};
+cv.onpointerup=()=>drag=null;
+function rs(f){const s=ed.slots[sel];if(!s)return;const cx=s[0]+s[2]/2,cy=s[1]+s[3]/2;s[2]=Math.round(s[2]*f);s[3]=Math.round(s[3]*f);s[0]=Math.round(cx-s[2]/2);s[1]=Math.round(cy-s[3]/2);draw()}
+function ld(inp,k){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{ed[k]=r.result;draw()};r.readAsDataURL(f)}
+function saveT(){ed.name=$('#en').value.trim()||'Template';const i=S.tpls.findIndex(t=>t.id===ed.id);i<0?S.tpls.push(ed):S.tpls[i]=ed;save();openTpl()}
+
+/* ---------- kamera & sesi foto ---------- */
+async function camOn(){camOff();const id=S.set.cam;stream=await navigator.mediaDevices.getUserMedia({video:Object.assign({width:{ideal:1920},height:{ideal:1080}},id?{deviceId:{exact:id}}:{}),audio:false});
+ const v=$('#v');v.srcObject=stream;v.classList.toggle('m',!!S.set.mirror);await v.play()}
+function camOff(){stream&&stream.getTracks().forEach(t=>t.stop());stream=null}
+function snap(){const v=$('#v'),c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;const x=c.getContext('2d');if(S.set.mirror){x.translate(c.width,0);x.scale(-1,1)}x.drawImage(v,0,0);return c}
+function flash(){const f=$('#fl');f.style.transition='none';f.style.opacity=1;setTimeout(()=>{f.style.transition='opacity .4s';f.style.opacity=0},30)}
+async function run(t){abort=0;const s={id:'s'+Date.now(),eid:S.ev,name:pname,ts:Date.now(),tpl:t.id,folderId:'',link:'',done:0};S.sessions.push(s);await save();ensureFolder(s).catch(()=>{});
+ go('cap');$('#th').innerHTML='';$('#cd').textContent='';const shots=[];
+ try{await camOn()}catch(e){alert('Kamera gagal dibuka: '+(e.message||e));return cancel(s)}
+ for(let i=0;i<t.slots.length&&!abort;i++){$('#cn').textContent=`Foto ${i+1} / ${t.slots.length}`;
+  for(let k=S.set.cd;k>0&&!abort;k--){$('#cd').textContent=k;await sleep(1000)}
+  if(abort)break;$('#cd').textContent='';flash();const c=snap();shots.push(c);
+  const im=new Image;im.src=c.toDataURL('image/jpeg',.4);$('#th').append(im);queue(s,await toBlob(c),`foto-${i+1}.jpg`);await sleep(900)}
+ camOff();if(abort)return cancel(s);
+ $('#cn').textContent='Memproses…';const blob=await toBlob(await compose(t,shots));await put('img:'+s.id,blob);s.done=1;await queue(s,blob,'hasil.jpg');showEnd(s)}
+async function cancel(s){camOff();S.sessions=S.sessions.filter(x=>x!==s);S.pend=S.pend.filter(p=>p.sid!==s.id);await save();home()}
+
+/* ---------- layar akhir ---------- */
+function chg(d){const i=$('#nci');i.value=Math.max(1,Math.min(10,+i.value+d))}
+async function showEnd(s){cur=s;go('end');$('#er').src=URL.createObjectURL(await get('img:'+s.id));$('#nci').value=1;qrShow(s);flush();left=S.set.end;
+ const tick=()=>{$('#et').textContent=`Kembali ke menu dalam ${left} dtk`};tick();clearInterval(endT);endT=setInterval(()=>{left--;tick();if(left<=0)home()},1000)}
+function qrShow(s){clearInterval(qw);const q=$('#qri'),m=$('#qm');
+ const f=()=>{if(s.link){q.src=mkqr(s.link);q.style.display='';m.textContent='Scan untuk download foto';return 1}q.style.display='none';m.textContent=S.set.rt?'Menyiapkan link Drive…':'Google Drive belum terhubung (lihat Pengaturan)'};
+ if(!f())qw=setInterval(()=>f()&&clearInterval(qw),1500)}
+async function doPrint(){left=S.set.end;const b=await get('img:'+cur.id),n=+$('#nci').value,P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.PhotoPrint;
+ try{if(P)await P.printImage({base64:await b64(b),copies:n,name:'Photobooth '+cur.name});else{$('#pw').innerHTML=`<img src="${URL.createObjectURL(b)}">`.repeat(n);window.print()}}
+ catch(e){alert('Print gagal: '+(e.message||e))}}
+
+/* ---------- Google Drive ---------- */
+async function http(url,method,body,kind,token,hdr){const h={...(hdr||{})};if(token)h.Authorization='Bearer '+token;
+ if(kind==='form')h['Content-Type']='application/x-www-form-urlencoded';if(kind==='json')h['Content-Type']='application/json';
+ const P=window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()&&Capacitor.Plugins.CapacitorHttp;
+ if(P){const r=await P.request({url,method,headers:h,data:body});let j=r.data;if(typeof j==='string'){try{j=JSON.parse(j)}catch(e){j={}}}return{ok:r.status<300,status:r.status,json:j||{}}}
+ const r=await fetch(url,{method,headers:h,body:kind==='form'?new URLSearchParams(body):kind==='json'?JSON.stringify(body):body});return{ok:r.ok,status:r.status,json:await r.json().catch(()=>({}))}}
+async function token(){if(AT.e>Date.now()+6e4)return AT.t;const r=await http('https://oauth2.googleapis.com/token','POST',{client_id:S.set.cid,client_secret:S.set.sec,refresh_token:S.set.rt,grant_type:'refresh_token'},'form');
+ if(!r.ok)throw Error('Token: '+(r.json.error_description||r.status));AT={t:r.json.access_token,e:Date.now()+r.json.expires_in*1e3};return AT.t}
+async function api(path,body){const r=await http('https://www.googleapis.com/drive/v3/'+path,'POST',body,'json',await token());if(!r.ok)throw Error('Drive '+r.status);return r.json}
+const mkdir=async(name,parent)=>(await api('files',{name,mimeType:'application/vnd.google-apps.folder',...(parent?{parents:[parent]}:{})})).id;
+const fp={};
+const ensureFolder=s=>s.folderId?Promise.resolve():(fp[s.id]=fp[s.id]||_ens(s).finally(()=>delete fp[s.id]));
+async function _ens(s){if(!S.set.rt)throw Error('Drive belum terhubung');const ev=S.events.find(e=>e.id===s.eid);if(!ev.fid){ev.fid=await mkdir(ev.name);await save()}
+ const id=await mkdir(`${s.name} - ${new Date(s.ts).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}`,ev.fid);
+ await api(`files/${id}/permissions`,{role:'reader',type:'anyone'});s.folderId=id;s.link='https://drive.google.com/drive/folders/'+id+'?usp=sharing';await save()}
+async function upload(name,blob,fid){const B='pbx'+Date.now(),body=`--${B}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name,parents:[fid]})}\r\n--${B}\r\nContent-Type: image/jpeg\r\nContent-Transfer-Encoding: base64\r\n\r\n${await b64(blob)}\r\n--${B}--`;
+ const r=await http('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart','POST',body,'raw',await token(),{'Content-Type':'multipart/related; boundary='+B});if(!r.ok)throw Error('Upload '+r.status)}
+async function queue(s,blob,name){const k='q:'+s.id+':'+name;await put(k,blob);S.pend.push({sid:s.id,k,name});await save();flush()}
+async function flush(){if(busy||!S.set.rt||!S.pend.length)return;busy=1;try{
+ while(S.pend.length){const p=S.pend[0],s=S.sessions.find(x=>x.id===p.sid);if(!s){S.pend.shift();continue}
+  await ensureFolder(s);await upload(p.name,await get(p.k),s.folderId);S.pend.shift();await save();stat()}}catch(e){stat('☁ '+e.message)}busy=0}
+async function connect(){if(!S.set.cid||!S.set.sec)return alert('Isi Client ID & Secret dulu');const g=$('#gc');
+ const r=await http('https://oauth2.googleapis.com/device/code','POST',{client_id:S.set.cid,scope:'https://www.googleapis.com/auth/drive.file'},'form');
+ if(!r.ok)return g.textContent='Gagal: '+(r.json.error_description||r.status);const d=r.json;
+ g.innerHTML=`Buka <b>${esc(d.verification_url)}</b> di HP lain, masukkan kode <b style="font-size:24px">${esc(d.user_code)}</b>`;
+ for(const end=Date.now()+d.expires_in*1e3;Date.now()<end;){await sleep(d.interval*1e3);
+  const t=await http('https://oauth2.googleapis.com/token','POST',{client_id:S.set.cid,client_secret:S.set.sec,device_code:d.device_code,grant_type:'urn:ietf:params:oauth:grant-type:device_code'},'form');
+  if(t.ok){S.set.rt=t.json.refresh_token;AT={t:t.json.access_token,e:Date.now()+t.json.expires_in*1e3};await save();g.textContent='Terhubung ✔';flush();return}
+  if(t.json.error!=='authorization_pending'&&t.json.error!=='slow_down')break}
+ g.textContent='Gagal / kode kedaluwarsa, coba lagi'}
+
+/* ---------- pengaturan ---------- */
+async function openSet(){go('set');$('#mir').checked=!!S.set.mirror;$('#scd').value=S.set.cd;$('#sen').value=S.set.end;$('#cid').value=S.set.cid;$('#sec').value=S.set.sec;
+ $('#gc').textContent=S.set.rt?'Terhubung ✔':'Belum terhubung';
+ try{(await navigator.mediaDevices.getUserMedia({video:true})).getTracks().forEach(t=>t.stop())}catch(e){}
+ const d=(await navigator.mediaDevices.enumerateDevices()).filter(x=>x.kind==='videoinput');
+ $('#cam').innerHTML='<option value="">Otomatis</option>'+d.map((x,i)=>`<option value="${esc(x.deviceId)}">${esc(x.label||'Kamera '+(i+1))}</option>`).join('');$('#cam').value=S.set.cam}
+
+/* ---------- boot ---------- */
+(async()=>{const o=await get('state');if(o){S=o;S.set={...DEF,...o.set}}if(!S.tpls.length)S.tpls=defTpl();await save();
+ S.ev&&S.events.some(e=>e.id===S.ev)?home():(renderEv(),go('ev'));flush();setInterval(flush,15000)})();
+</script></body></html>
